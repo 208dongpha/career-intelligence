@@ -1,0 +1,17 @@
+%% Status: PROPOSED target integration. Current FastMCP implementation is local/CI only.
+sequenceDiagram
+  participant Client as Bounded agent/client
+  participant Auth as Identity/authorization layer
+  participant MCP as FastMCP server (local/CI)
+  participant Tool as Validated domain tool
+  participant DB as PostgreSQL (proposed)
+  Client->>Auth: authorize user + requested capability
+  Auth->>MCP: authenticated MCP session (deployment unresolved)
+  Client->>MCP: initialize / list tools
+  MCP-->>Client: available tool schemas
+  Client->>MCP: call tool with structured arguments
+  MCP->>Tool: validate schema + ownership
+  Tool->>DB: scoped domain operation
+  DB-->>Tool: structured result
+  Tool-->>MCP: typed result / bounded error
+  MCP-->>Client: MCP result

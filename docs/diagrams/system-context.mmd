@@ -1,0 +1,22 @@
+%% Status: PROPOSED TARGET — not deployed. Updated 2026-11-30.
+%% Legend: solid arrows = synchronous; dotted arrows = asynchronous/proposed.
+flowchart LR
+  User[Personal user]
+  TG[Telegram Bot API<br/>External system]
+  subgraph Trust["Trust boundary: Career Intelligence V3"]
+    Worker[Cloudflare Worker<br/>Webhook + authorization]
+    Platform[Career Intelligence platform<br/>Data + AI subsystems]
+    DB[(Supabase PostgreSQL<br/>Private operational data)]
+    Store[(Supabase private Storage<br/>Proposed CV files)]
+  end
+  Sources[Permitted public job and technology sources]
+  Model[Free-tier AI provider<br/>Optional, unselected]
+  MCP[FastMCP server<br/>Local/CI now; production unresolved]
+  User -->|messages, commands| TG
+  TG -->|HTTPS webhook| Worker
+  Worker --> Platform
+  Platform --> DB
+  Platform -. optional file workflow .-> Store
+  Platform -. permitted fetch .-> Sources
+  Platform -. optional, privacy-filtered .-> Model
+  Platform -. optional tool contracts .-> MCP

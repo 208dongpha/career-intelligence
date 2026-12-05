@@ -1,11 +1,14 @@
 """Synthetic, in-process FastMCP proof of concept; not a production server."""
 
+import os
+
 from fastmcp import FastMCP
 from fastmcp.server.auth import AuthContext
 from fastmcp.exceptions import ResourceError
 from mcp.types import ToolAnnotations
 
 mcp = FastMCP("Career Intelligence Phase 00 PoC")
+app = mcp.http_app()
 _PROFILE = {"user_id": "synthetic-user-1", "target_role": "AI Engineer"}
 
 
@@ -44,3 +47,8 @@ def read_profile_for_claims(claims: dict[str, object], scopes: set[str]) -> dict
     if claims.get("sub") != _PROFILE["user_id"] or "profile:read" not in scopes:
         raise ResourceError("Profile not found")
     return _PROFILE
+
+
+if __name__ == "__main__":
+    # FastMCP defaults to STDIO for a locally launched MCP process.
+    mcp.run()

@@ -1,7 +1,12 @@
 # ADR-001: MCP runtime strategy
 
-- **Status:** Proposed; owner decision required before selecting a production strategy.
+- **Status:** Proposed / unresolved; V3 keeps FastMCP as approved architecture component, but production runtime remains conditional.
 - **Date:** 2026-11-30
+
+> **V3 update (2026-11-30):** Telegram-first Worker-native domain tools may serve
+> the bot without blocking on a remote Python MCP runtime. FastMCP remains a
+> local/CI reference until an authenticated, durable, zero-additional-cost
+> Python runtime is verified. This update does not select a production host.
 
 ## Context
 
@@ -14,16 +19,31 @@ FastMCP currently installs and imports at version 4.2.6 under Python 3.12.14 via
 | Option | Evidence and fit | Risks / status |
 |---|---|---|
 | A — Remote FastMCP Python server | Native FastMCP Streamable HTTP support and bearer/JWT/OAuth auth patterns documented. PythonAnywhere advertises a free WSGI web app, but its official information does not establish ASGI/FastMCP transport compatibility, uptime/SLA, or MCP authentication suitability. | **Not verified feasible.** Candidate providers require proof of ASGI/Streamable HTTP, HTTPS, durable availability, token audience/identity mapping, quotas, and inactivity behavior. Do not deploy. |
-| B — MCP-compatible TypeScript Worker; FastMCP local/reference | Workers are TypeScript-compatible and offer a free tier, but a compatible SDK/transport/auth implementation and Worker-specific runtime compatibility have not been tested. | A production substitution for FastMCP requires owner approval. No guarantee of parity or that an SDK supports required server features on Workers. |
+| B — MCP-compatible TypeScript Worker; FastMCP local/reference | A minimal Hono TypeScript Worker has local health/readiness/404 responses, a synthetic Telegram webhook boundary, and local grammY `/start`, `/help` and allowlisted `menu:help` callback routing. 34 Vitest tests and ordinary `tsc --noEmit` pass locally (Phase 01 evidence, 2026-12-05; local Wrangler smoke also passed). The earlier 13-test result was historical boundary-only evidence. | This is **not an MCP server**: no MCP SDK, transport, authentication, tools/resources/prompts, or protocol compatibility was tested. A production substitution for FastMCP requires owner approval. |
 | C — Internal tool adapter plus FastMCP reference server | Keeps domain operations in application code, uses local FastMCP for interoperability tests, avoids an always-on Python MCP service. | Does not provide a remotely reachable FastMCP server to external clients. Likely best no-cost personal fallback, but changes production MCP strategy; owner approval required. |
 
-## Recommendation
+## V3 recommendation
 
-Do not select Option A based on current evidence. Keep the decision **open**. Test a provider-specific remote prototype only after validating an authorized free runtime and receiving owner approval. If no provider meets all runtime, auth, availability, and cost constraints, present Options B and C to the owner; do not silently substitute.
+Do not select Option A based on current evidence. Keep the production-runtime
+decision **open**. Implementing Phase 01's Telegram foundation does not require
+a production MCP endpoint. Test a provider-specific remote prototype only after
+validating a free runtime and receiving owner approval. Do not silently replace
+FastMCP with a Worker-native MCP implementation or claim local tests prove
+production readiness.
 
 ## Local PoC results
 
-See `services/mcp_server_poc/` and `docs/review/PHASE_00_REPORT.md`. The local in-memory client/server validates tool, resource, prompt, and structured response behavior only. The synthetic owner-claim check is not a remote transport authentication test.
+See `services/mcp_server_poc/test_server.py` and
+`apps/worker/test/index.test.ts`. FastMCP local transport tests exercise
+synthetic authentication/authorization behavior; they do not validate a
+production identity provider or remote deployment. The current local FastMCP
+run passed 11/11 in 33.09s using the pinned `uv` environment with
+`fastmcp==4.2.6`; this is local/synthetic evidence, not production MCP
+deployment or runtime compatibility. The Hono Worker tests cover HTTP health/404
+behavior, the synthetic Telegram
+webhook boundary, and local grammY command/callback routing; they are not MCP
+evidence. The current Worker suite is 34 tests (Phase 01 report, 2026-12-05);
+the earlier 13-test count was historical boundary-only evidence.
 
 ## Sources
 
@@ -33,3 +53,6 @@ See `services/mcp_server_poc/` and `docs/review/PHASE_00_REPORT.md`. The local i
 - [FastMCP authorization](https://gofastmcp.com/docs/servers/authorization)
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 - [PythonAnywhere free account](https://blog.pythonanywhere.com/206)
+
+See also [V3 system architecture](../architecture/V3_SYSTEM_ARCHITECTURE.md)
+and ADR-009 for the hybrid tool boundary.

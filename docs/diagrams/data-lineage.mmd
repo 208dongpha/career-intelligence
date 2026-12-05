@@ -1,0 +1,11 @@
+%% Status: PROPOSED TARGET lineage contract — implementation not present.
+flowchart LR
+  Source[Source + external record ID]
+  Raw[Bronze record<br/>URL, fetched_at, published_at,<br/>hash, schema/run IDs]
+  Canon[Canonical job/tech item<br/>transformation version]
+  Product[Gold feed/ranking/digest<br/>selected item IDs]
+  Match[Match score<br/>job version + CV version +<br/>algorithm/model/config versions]
+  Source --> Raw -->|source_record lineage| Canon --> Product
+  Canon --> Match
+  Raw -. rejected with reason .-> Quarantine[(Quarantine)]
+  Product -. source links .-> Canon

@@ -1,0 +1,35 @@
+%% Status: INITIAL PROPOSED DAG — dependency design only; not executable.
+flowchart TD
+  Dagster[Dagster OSS<br/>Phase 03 feasibility only]
+  Run[Create pipeline run]
+  Discover[Discover sources]
+  A1[Fetch source A incrementally]
+  A2[Fetch source B incrementally]
+  Bronze[Durably persist Bronze]
+  Validate[Validate schema / business rules]
+  Quarantine[Quarantine invalid rows]
+  Normalize[Normalize / classify]
+  Dedup[Exact dedup / entity resolution]
+  Silver[Upsert Silver]
+  Skills[Extract/map skills]
+  Embed[Generate missing embeddings<br/>optional, gated]
+  Match[Calculate matching]
+  Gold[Publish Gold products]
+  Notify[Evaluate notification rules]
+  Outbox[Persist notification outbox]
+  Checkpoint[Commit source checkpoints]
+  Dagster -. orchestration target .-> Run
+  Run --> Discover
+  Discover --> A1
+  Discover --> A2
+  A1 --> Bronze
+  A2 --> Bronze
+  Bronze --> Validate
+  Validate -->|invalid records| Quarantine
+  Validate -->|valid records| Normalize --> Dedup --> Silver
+  Silver --> Skills --> Match
+  Silver -. optional .-> Embed --> Match
+  Match --> Gold --> Notify --> Outbox
+  Bronze --> Checkpoint
+  Quarantine -. does not block valid records .-> Silver
+  A1 -. isolated source failure .-> A2

@@ -1,0 +1,39 @@
+%% Status: PROPOSED zero-cost candidate topology — not provisioned or cloud-tested.
+flowchart TB
+  subgraph Internet["External trust boundary"]
+    User[User]
+    Telegram[Telegram Bot API]
+    PublicSources[Permitted public APIs/feeds]
+    Provider[Optional model provider]
+  end
+  subgraph CF["Cloudflare account — candidate Free tier, eligibility unverified"]
+    Worker[Worker webhook/API]
+    Queue[(Queues candidate<br/>not selected)]
+    Cron[Scheduled trigger candidate<br/>best-effort limits]
+  end
+  subgraph SB["Supabase account — Free tier candidate; pause risk"]
+    DB[(PostgreSQL)]
+    Storage[(Private Storage)]
+  end
+  subgraph Github["GitHub — CI and public-source batch candidate"]
+    Actions[Actions workflow<br/>not always-on]
+  end
+  subgraph FutureDagster["Future orchestration — Phase 03 feasibility only"]
+    Dagster[Dagster OSS<br/>not installed or validated]
+  end
+  subgraph Local["Developer machine — development only"]
+    FastMCP[FastMCP local/CI]
+    Tests[Tests + synthetic fixtures]
+  end
+  User --> Telegram -->|HTTPS webhook| Worker
+  Worker --> DB
+  Worker -. durable enqueue candidate .-> Queue
+  Cron -. schedule candidate .-> Queue
+  Queue -. worker consumer requires verification .-> Worker
+  Actions -->|permitted source fetch| PublicSources
+  Actions --> DB
+  Actions -. may invoke .-> Dagster
+  Dagster -. coordinates candidate assets .-> PublicSources
+  Worker -. optional, privacy-filtered .-> Provider
+  Worker -. private object access .-> Storage
+  FastMCP --- Tests

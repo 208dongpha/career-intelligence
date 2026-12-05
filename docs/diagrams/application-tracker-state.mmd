@@ -1,0 +1,18 @@
+%% Status: PROPOSED manual tracker state machine — no tracker implementation exists.
+stateDiagram-v2
+  [*] --> Saved
+  Saved --> Applied: user records application
+  Saved --> Archived: user archives
+  Applied --> Interviewing: user records interview
+  Applied --> Rejected: user updates status
+  Applied --> Withdrawn: user updates status
+  Interviewing --> Offer: user updates status
+  Interviewing --> Rejected: user updates status
+  Interviewing --> Withdrawn: user updates status
+  Offer --> Accepted: user updates status
+  Offer --> Declined: user updates status
+  Accepted --> [*]
+  Declined --> [*]
+  Rejected --> [*]
+  Withdrawn --> [*]
+  Archived --> [*]

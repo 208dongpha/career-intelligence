@@ -1,0 +1,18 @@
+%% Status: PROPOSED workflow views — no production state machine/workflow deployed.
+stateDiagram-v2
+  [*] --> saved
+  saved --> applied: user records application
+  applied --> interviewing: user records interview
+  applied --> rejected: user updates status
+  interviewing --> offer: user updates status
+  interviewing --> rejected: user updates status
+  offer --> accepted: user updates status
+  offer --> declined: user updates status
+  applied --> withdrawn: user updates status
+  interviewing --> withdrawn: user updates status
+  saved --> archived: user archives
+  accepted --> [*]
+  declined --> [*]
+  rejected --> [*]
+  withdrawn --> [*]
+  archived --> [*]

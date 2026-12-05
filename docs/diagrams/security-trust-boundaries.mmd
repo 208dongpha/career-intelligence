@@ -1,0 +1,29 @@
+%% Status: PROPOSED TARGET security boundaries — threat model not yet approved.
+flowchart LR
+  subgraph Untrusted["Untrusted external inputs"]
+    Telegram[Telegram update]
+    Source[Source content / URLs]
+    ModelOutput[Model/tool output]
+    File[Uploaded document]
+  end
+  subgraph Edge["Worker trust boundary"]
+    Secret[Webhook secret validation]
+    Private[Private-chat + owner allowlist]
+    Validate[Schema/size validation]
+  end
+  subgraph App["Application authorization boundary"]
+    Identity[Server-derived internal user ID]
+    Service[Domain service authorization]
+    Tool[Tool argument validation]
+  end
+  subgraph Data["Private data boundary"]
+    DB[(Tenant-scoped DB)]
+    Blob[(Private object storage)]
+  end
+  Telegram --> Secret --> Private --> Validate --> Identity --> Service
+  Service --> DB
+  Service --> Blob
+  Source --> Validate
+  File --> Validate
+  ModelOutput --> Tool --> Service
+  UserApproval[Explicit confirmation for sensitive writes] --> Tool

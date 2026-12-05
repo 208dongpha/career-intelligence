@@ -1,0 +1,32 @@
+%% Status: PROPOSED TARGET — deployed state differs; Worker and FastMCP have local POCs only.
+flowchart TB
+  subgraph External["External systems"]
+    TG[Telegram Bot API]
+    JobSources[Permitted job sources]
+    TechSources[Permitted technology sources]
+    LLM[Optional free-only model provider]
+  end
+  subgraph CI["Career Intelligence V3 — proposed containers"]
+    WH[TypeScript Worker / Hono<br/>Webhook validation, allowlist, API]
+    Bot[grammY adapter<br/>Not implemented]
+    Domain[Domain services<br/>Deterministic workflows]
+    Dagster[Dagster OSS orchestration<br/>Selected for Phase 03 feasibility only]
+    Py[Python + Polars data assets/jobs<br/>Proposed]
+    AI[AI platform<br/>Retrieval, bounded orchestration, verification]
+    MCP[FastMCP<br/>Local/CI tested; no production host]
+    PG[(PostgreSQL<br/>Operational + Bronze/Silver/Gold schemas proposed)]
+    Blob[(Private object storage<br/>Proposed)]
+    Queue[(Durable task queue<br/>Candidate only, not selected)]
+  end
+  TG -->|sync webhook| WH
+  WH --> Bot --> Domain
+  Domain -->|sync queries/transactions| PG
+  Domain --> AI
+  AI -. optional inference .-> LLM
+  Domain -. authorized tool contracts .-> MCP
+  Py -->|permitted source API| JobSources
+  Py -->|permitted source API| TechSources
+  Dagster -. schedules/coordinates .-> Py
+  Py -. enqueue / consume candidate .-> Queue
+  Py --> PG
+  Py -. private files .-> Blob

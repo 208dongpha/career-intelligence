@@ -1,0 +1,17 @@
+%% Status: PROPOSED TARGET — no technology source is enabled or queried.
+flowchart LR
+  Allowlist[Reviewed source allowlist + terms]
+  Adapter[Source adapter<br/>API/feed only]
+  Fetch[Incremental fetch + rate limits]
+  Bronze[(Bronze item + attribution/hash)]
+  Validate[Schema/content validation]
+  Quarantine[(Quarantine)]
+  Normalize[Normalize topics/entities]
+  Dedup[Deduplicate with reversible lineage]
+  Silver[(Canonical technology items)]
+  Rank[Versioned quality/relevance/freshness ranking]
+  Gold[(Technology radar + digest candidates)]
+  User[Owner review in Telegram]
+  Allowlist --> Adapter --> Fetch --> Bronze --> Validate
+  Validate -->|invalid| Quarantine
+  Validate -->|valid| Normalize --> Dedup --> Silver --> Rank --> Gold --> User

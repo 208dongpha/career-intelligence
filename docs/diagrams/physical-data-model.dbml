@@ -1,0 +1,122 @@
+// PROPOSED PHYSICAL MODEL — illustrative PostgreSQL shape, not a migration.
+// Additive by phase; exact types, indexes, RLS and deletion rules require review.
+Table users {
+  id uuid [pk]
+  created_at timestamptz [not null]
+  status text [not null]
+}
+
+Table telegram_subjects {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  platform_user_id bigint [not null, unique]
+  created_at timestamptz [not null]
+}
+
+Table job_sources {
+  id uuid [pk]
+  source_key text [not null, unique]
+  terms_reviewed_at timestamptz
+  enabled boolean [not null]
+}
+
+Table pipeline_runs {
+  id uuid [pk]
+  pipeline_name text [not null]
+  code_version text [not null]
+  started_at timestamptz [not null]
+  finished_at timestamptz
+  status text [not null]
+}
+
+Table source_checkpoints {
+  source_id uuid [pk, ref: > job_sources.id]
+  cursor text
+  last_successful_run_id uuid [ref: > pipeline_runs.id]
+  updated_at timestamptz [not null]
+}
+
+Table raw_jobs {
+  id uuid [pk]
+  source_id uuid [not null, ref: > job_sources.id]
+  external_record_id text
+  source_url text [not null]
+  fetched_at timestamptz [not null]
+  published_at timestamptz
+  content_hash text [not null]
+  schema_version text [not null]
+  pipeline_run_id uuid [not null, ref: > pipeline_runs.id]
+  raw_payload jsonb [not null]
+
+  indexes {
+    (source_id, external_record_id, content_hash) [unique]
+    (pipeline_run_id, fetched_at)
+  }
+}
+
+Table jobs {
+  id uuid [pk]
+  company_name text
+  title text [not null]
+  description text
+  location text
+  version_hash text [not null]
+  first_seen_at timestamptz [not null]
+  last_seen_at timestamptz [not null]
+}
+
+Table job_source_links {
+  raw_job_id uuid [not null, ref: > raw_jobs.id]
+  job_id uuid [not null, ref: > jobs.id]
+  linked_at timestamptz [not null]
+
+  indexes {
+    (raw_job_id, job_id) [pk]
+  }
+}
+
+Table resume_versions {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  version_number int [not null]
+  content_hash text [not null]
+  verification_state text [not null]
+  created_at timestamptz [not null]
+
+  indexes {
+    (user_id, version_number) [unique]
+  }
+}
+
+Table job_matches {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  job_id uuid [not null, ref: > jobs.id]
+  job_version_hash text [not null]
+  resume_version_id uuid [not null, ref: > resume_versions.id]
+  algorithm_version text [not null]
+  config_hash text [not null]
+  score numeric
+  generated_at timestamptz [not null]
+
+  indexes {
+    (user_id, job_id, resume_version_id, algorithm_version, config_hash) [unique]
+  }
+}
+
+Table data_quality_results {
+  id uuid [pk]
+  rule_id text [not null]
+  dataset_id text [not null]
+  pipeline_run_id uuid [not null, ref: > pipeline_runs.id]
+  evaluated_at timestamptz [not null]
+  records_evaluated bigint [not null]
+  passed_records bigint [not null]
+  failed_records bigint [not null]
+  failure_ratio numeric [not null]
+  severity text [not null]
+  action_taken text [not null]
+}
+
+// Ownership/delete policy and checks are intentionally not finalized here.
+// This candidate model must not be applied without a reviewed migration.

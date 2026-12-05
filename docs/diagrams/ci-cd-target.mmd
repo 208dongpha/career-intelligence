@@ -1,0 +1,10 @@
+%% Status: PROPOSED CI/CD target — inspect repository workflow for actual current checks.
+flowchart LR
+  Commit[Change] --> Lint[Lint / typecheck]
+  Lint --> Unit[Unit tests]
+  Unit --> Contract[Contract + migration tests]
+  Contract --> Security[Dependency + secret scans]
+  Security --> Synthetic[Evaluation on synthetic fixtures]
+  Synthetic --> Review[Human review / phase gate]
+  Review -->|explicit approval only| Deploy[Deployment workflow<br/>not authorized in Phase 00]
+  Review -->|no approval| Stop[Stop at gate]

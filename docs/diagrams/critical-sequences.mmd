@@ -1,0 +1,15 @@
+%% Status: PROPOSED target sequences — only synthetic Worker auth checks are local-tested.
+sequenceDiagram
+  participant User
+  participant TG as Telegram API
+  participant Worker
+  participant DB as PostgreSQL
+  participant Queue as Queue candidate
+  User->>TG: request command
+  TG->>Worker: HTTPS update + secret-token header
+  Worker->>Worker: validate secret, private chat, allowlist, schema
+  Worker->>DB: insert processed update / idempotency key
+  DB-->>Worker: accepted or duplicate
+  Worker->>Queue: enqueue durable task (candidate)
+  Queue-->>Worker: durable enqueue result
+  Worker-->>TG: acknowledge promptly

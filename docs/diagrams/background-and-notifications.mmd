@@ -1,0 +1,13 @@
+%% Status: PROPOSED TARGET — durable runner and Telegram delivery not implemented.
+flowchart LR
+  API[Authorized request] --> Task[(Task record + idempotency key)]
+  Task -. durable enqueue candidate .-> Queue[(Queue candidate)]
+  Queue --> Worker[Bounded task worker]
+  Worker --> Data[(PostgreSQL / Storage)]
+  Worker --> Result[(Result reference + status)]
+  Result --> Rules[Notification rules<br/>quiet hours + rate limits]
+  Rules --> Outbox[(Transactional outbox)]
+  Outbox --> Sender[Telegram sender<br/>bounded retry]
+  Sender --> Telegram[Telegram Bot API]
+  Sender -. delivery outcome .-> History[(Notification history)]
+  Worker -. terminal/retryable failure .-> DLQ[(Dead letter candidate)]

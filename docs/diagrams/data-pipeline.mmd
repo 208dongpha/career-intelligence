@@ -1,0 +1,24 @@
+%% Status: PROPOSED TARGET — no production ingestion pipeline implemented.
+flowchart LR
+  Sources[Permitted source adapters]
+  Discover[Discover sources]
+  Fetch[Fetch incrementally<br/>pagination + bounded retry]
+  Bronze[(Bronze<br/>immutable permitted payload + metadata)]
+  Validate[Schema and business validation]
+  Quarantine[(Quarantine / DLQ<br/>reason + lineage)]
+  Normalize[Normalize / classify / resolve entities]
+  Dedup[Exact dedup + evaluated semantic dedup]
+  Silver[(Silver<br/>canonical validated entities)]
+  Enrich[Skills + optional embeddings]
+  Match[Deterministic / hybrid matching]
+  Gold[(Gold data products<br/>feeds, matches, rankings, digests)]
+  Outbox[(Notification outbox)]
+  Checkpoint[(Per-source checkpoint)]
+  Sources --> Discover --> Fetch --> Bronze
+  Fetch -. advance only after durable write .-> Checkpoint
+  Bronze --> Validate
+  Validate -->|invalid| Quarantine
+  Validate -->|valid| Normalize --> Dedup --> Silver
+  Silver --> Enrich --> Match --> Gold --> Outbox
+  Bronze -. source lineage .-> Silver
+  Silver -. versioned evidence .-> Gold

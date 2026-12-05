@@ -1,0 +1,9 @@
+{
+  "name": "career-intelligence",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix apps/worker run dev",
+    "worker:dev": "npm --prefix apps/worker run dev",
+    "worker:test": "npm --prefix apps/worker test"
+  }
+}

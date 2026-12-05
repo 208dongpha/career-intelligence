@@ -1,0 +1,21 @@
+%% Status: PROPOSED logical model — see V3_DATA_MODEL.md; no schema deployed.
+erDiagram
+  USER ||--o{ USER_SETTING : configures
+  USER ||--o{ RESUME : owns
+  RESUME ||--o{ RESUME_VERSION : versions
+  RESUME_VERSION ||--o{ RESUME_SKILL : extracts
+  JOB_SOURCE ||--o{ RAW_JOB : supplies
+  RAW_JOB }o--o| JOB : canonicalizes
+  JOB ||--o{ JOB_SOURCE_LINK : traces
+  USER ||--o{ JOB_MATCH : receives
+  JOB ||--o{ JOB_MATCH : matched
+  RESUME_VERSION ||--o{ JOB_MATCH : evaluated
+  USER ||--o{ APPLICATION : tracks
+  APPLICATION ||--o{ APPLICATION_EVENT : records
+  USER ||--o{ PIPELINE_RUN : owns
+  PIPELINE_RUN ||--o{ DATA_QUALITY_RESULT : measures
+  USER ||--o{ BACKGROUND_TASK : requests
+  USER ||--o{ NOTIFICATION_OUTBOX : receives
+  TECH_SOURCE ||--o{ RAW_TECH_ITEM : supplies
+  RAW_TECH_ITEM }o--o| TECH_ITEM : canonicalizes
+  USER ||--o{ DAILY_DIGEST : receives

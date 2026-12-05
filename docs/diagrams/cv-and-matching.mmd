@@ -1,0 +1,19 @@
+%% Status: PROPOSED TARGET — no real CV processing/matching implemented.
+flowchart LR
+  Upload[Consented private upload]
+  Validate[Size/signature/type limits]
+  Quarantine[Reject / quarantine]
+  Parse[Isolated parser<br/>runtime unresolved]
+  Extract[Structured extraction]
+  Review[User verifies extracted facts]
+  Profile[(Private versioned profile)]
+  Job[(Permitted canonical job + version)]
+  Retrieve[Metadata + full text<br/>embeddings optional]
+  Score[Explainable scoring<br/>algorithm/config version]
+  Match[(Private match result + evidence)]
+  Upload --> Validate
+  Validate -->|invalid| Quarantine
+  Validate -->|valid| Parse --> Extract --> Review --> Profile
+  Profile --> Retrieve
+  Job --> Retrieve --> Score --> Match
+  Profile -. sensitive: never public/shared .-> Match

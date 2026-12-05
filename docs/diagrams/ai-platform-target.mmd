@@ -1,0 +1,25 @@
+%% Status: PROPOSED TARGET — no V3 agent/provider/retrieval pipeline implemented.
+flowchart LR
+  Request[Telegram request]
+  Auth[Identity + authorization<br/>outside model]
+  Intent[Intent classification]
+  Route{Deterministic task?}
+  Workflow[Typed domain workflow]
+  Context[Context builder<br/>profile + scoped data]
+  Retrieve[Metadata + PostgreSQL FTS<br/>semantic retrieval optional]
+  Agent[Bounded orchestrator<br/>step/tool/token budgets]
+  Tools[Authorized domain tools]
+  MCP[FastMCP adapter<br/>actual local tools only]
+  Gateway[Free-only model router<br/>exact allowlist + circuit breaker]
+  Validate[Schema validation + grounding checks]
+  Render[Response renderer]
+  Logs[(Run metadata<br/>no hidden reasoning)]
+  Request --> Auth --> Intent --> Route
+  Route -->|yes| Workflow --> Render
+  Route -->|no| Context --> Retrieve --> Agent
+  Agent --> Tools
+  Agent -. optional MCP .-> MCP
+  Agent --> Gateway --> Validate --> Render
+  Intent -. versioned metadata .-> Logs
+  Agent -. bounded outcome .-> Logs
+  Validate -. invalid output: reject/fallback .-> Render
