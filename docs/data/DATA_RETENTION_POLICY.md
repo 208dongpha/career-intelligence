@@ -1,7 +1,9 @@
 # V3 data retention policy — proposal
 
-**Status:** Proposed, not approved or implemented. Retention periods below are
-planning values only; they are not an operational promise.
+**Status:** Proposed for production; not approved as operational policy. The
+local Phase 02 schema implements cascade deletion for identity/settings/claims
+when a user row is deleted. No scheduled retention job, backup deletion,
+object-storage lifecycle or production retention verification exists.
 
 | Data class | Proposal | Deletion / governance |
 |---|---:|---|
@@ -14,6 +16,7 @@ planning values only; they are not an operational promise.
 | AI cache | 7–30 days proposed | Private-scoped keys; avoid sensitive input; purge on deletion |
 | Notification delivery metadata | 30 days proposed | Payload references minimized; user deletion applies |
 | Quarantine | Short bounded period to be selected per source | Restricted; payload minimized; reason and lineage retained as permitted |
+| Phase 02 identity, settings and update claims | Until user deletion in the local schema; production period TBD | `app.users` delete cascades locally; no retention/cleanup job or backup test exists |
 | Backups | Provider-defined until verified | Do not promise immediate erasure before actual backup behavior is known |
 
 Before policy activation, record data owner, purpose, legal/source basis, exact

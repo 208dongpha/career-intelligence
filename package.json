@@ -4,6 +4,8 @@
   "scripts": {
     "dev": "npm --prefix apps/worker run dev",
     "worker:dev": "npm --prefix apps/worker run dev",
-    "worker:test": "npm --prefix apps/worker test"
+    "worker:test": "npm --prefix apps/worker test",
+    "worker:test:pg": "npm --prefix apps/worker run test:pg",
+    "db:typecheck": "npm --prefix apps/worker run typecheck:db"
   }
 }

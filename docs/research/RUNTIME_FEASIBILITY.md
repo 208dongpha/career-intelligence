@@ -6,18 +6,24 @@ separated below. No cloud runtime was deployed.
 | Runtime/workload | Evidence | Status |
 |---|---|---|
 | TypeScript/Hono Worker HTTP | Existing local health/readiness/404 and synthetic Telegram webhook auth/allowlist tests plus typecheck pass. | Local tested; no real Telegram API, cloud, quota or production auth test. |
-| grammY on Workers | grammY 1.48.0 local handler runs through Hono `bot.handleUpdate` with synthetic bot info/token; `/start`, `/help`, allowlisted `menu:help` callback and unsupported cases are tested with injected API fetch failing closed. | Local synthetic only; no live Telegram API/network, Workers deployment, durable idempotency or production adapter. |
+| grammY on Workers | grammY 1.48.0 local handler runs through Hono `bot.handleUpdate` with synthetic bot info/token; `/start`, `/help`, allowlisted `menu:help` callback and unsupported cases are tested with injected API fetch failing closed. | Local synthetic only; no live Telegram API/network, Workers deployment or production adapter. Local update claims are tested separately with PostgreSQL. |
 | FastMCP/Python | FastMCP 4.2.6 locally on Python 3.12.14 via `uv`; 11 tests across in-memory, stdio and localhost authenticated Streamable HTTP with synthetic JWT. | Local tested only; no public endpoint, production IdP, cloud host, uptime or cost proof. |
 | Python data pipeline | Existing machine has Python; no scheduled pipeline runner was executed against sources. | Local environment only; GitHub Actions best-effort candidate. |
 | Document parsing | Synthetic PDF/DOCX extraction smoke described in `CV_PROCESSING_FEASIBILITY.md`. | Local smoke, no cloud parser, OCR, threat or throughput validation. |
 | Embeddings | No suitable bi-encoder was cached or run. | Not run. |
 | Durable tasks | No queue or durable runner implementation/test. | Blocked for long work; Queues candidate only. |
-| Database | No application schema or live connection has been tested. | Supabase connectivity/RLS unverified. |
+| Database | Local PostgreSQL 16 Phase 02 schema and 11 integration tests cover identity/settings/claims. | Local only; Supabase/cloud connectivity, pooling, non-owner RLS and Storage unverified. |
 
 **Phase 01 update (2026-12-05):** the local Hono + grammY `handleUpdate` path
 and synthetic command/callback handlers were verified in the Worker test suite
 and a local Wrangler smoke. No live Telegram token, webhook delivery, Workers
-deployment, durable idempotency or production send/reply was tested.
+deployment or production send/reply was tested.
+
+**Phase 02 update (2026-12-06):** a local PostgreSQL 16 store now backs identity,
+settings/onboarding and durable update claims in the Hono handler under test.
+The Wrangler runtime has no database binding; the integration runs through
+Vitest/Hono, not a deployed Worker. Cloud runtime, pooling and production RLS
+remain unverified.
 
 ## Production runtime boundary
 

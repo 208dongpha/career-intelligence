@@ -15,9 +15,11 @@ quality gates, idempotency and owner-facing run status.
   deployed data pipeline.
 - Research documents candidate source, cost, runtime and data-model constraints.
 - No job/technology adapter, Bronze/Silver/Gold pipeline, quality framework,
-  lineage persistence, database migration, or operational metric is implemented.
-- Worker/FastMCP local tests do not
-  measure ingestion throughput or data quality.
+  lineage persistence or operational metric is implemented. A local Phase 02
+  PostgreSQL identity/settings/update-claim migration exists, but it is not a
+  data pipeline.
+- Worker/FastMCP local tests, including the Phase 02 PostgreSQL integration
+  tests, do not measure ingestion throughput or data quality.
 
 ## Architecture and trade-offs
 

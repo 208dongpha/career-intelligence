@@ -3,12 +3,15 @@ import type { Update } from 'grammy/types';
 import {
   isAllowedCallbackData,
   processLocalUpdate,
+  SYNTHETIC_BOT_ID,
   type LocalIntent,
 } from './bot';
+import { Phase02Service, type Phase02Store } from './phase02';
 
 type Bindings = {
   TELEGRAM_WEBHOOK_SECRET?: string;
   TELEGRAM_OWNER_IDS?: string;
+  PHASE02_STORE?: Phase02Store;
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -150,28 +153,84 @@ app.post('/telegram/webhook', async (c) => {
     };
   };
   const { update_id: updateId, message, callback_query: callbackQuery } = body;
-  if (!Number.isSafeInteger(updateId)) {
+  if (typeof updateId !== 'number' || !Number.isSafeInteger(updateId)) {
     return c.json({ error: { code: 'INVALID_UPDATE' } }, 400);
   }
 
-  const processAndRespond = async (chatId: number, userId: number) => {
-    let result: LocalIntent;
+  const processAndRespond = async (
+    chatId: number,
+    userId: number,
+    presetResult?: LocalIntent,
+  ) => {
+    const store = c.env.PHASE02_STORE;
+    if (!store) {
+      return c.json({ error: { code: 'DATABASE_NOT_CONFIGURED' } }, 503);
+    }
+
+    const service = new Phase02Service(store, SYNTHETIC_BOT_ID);
+    let identity;
     try {
-      result = (await processLocalUpdate(update as Update)) ?? {
-        kind: 'unsupported',
-        reason: 'no-local-handler',
-        chatId,
-        userId,
-      };
+      identity = await service.resolveIdentity(userId);
     } catch {
+      return c.json({ error: { code: 'IDENTITY_UNAVAILABLE' } }, 503);
+    }
+
+    const decision = await service.claimUpdate(identity.userId, updateId);
+    if (decision.decision === 'duplicate') {
+      return c.json({
+        accepted: true,
+        mode: 'local-synthetic',
+        update_id: updateId,
+        processing: 'duplicate-completed',
+      });
+    }
+    if (decision.decision === 'in-progress') {
+      return c.json({ error: { code: 'UPDATE_IN_PROGRESS' } }, 409);
+    }
+    if (decision.decision === 'failed' || decision.decision === 'unknown') {
+      return c.json({ error: { code: 'CLAIM_FAILED' } }, 503);
+    }
+
+    const claim = decision.claim;
+    let result = presetResult;
+    try {
+      if (!result) {
+        result = (await processLocalUpdate(update as Update)) ?? {
+          kind: 'unsupported',
+          reason: 'no-local-handler',
+          chatId,
+          userId,
+        };
+        if (result.kind === 'command' && result.command === 'start') {
+          await service.startOnboarding(identity.userId, identity.userId);
+        }
+      }
+      const completed = await service.completeUpdate(
+        identity.userId,
+        updateId,
+        claim.leaseToken,
+      );
+      if (!completed) {
+        return c.json({ error: { code: 'UPDATE_LEASE_LOST' } }, 409);
+      }
+    } catch {
+      await service
+        .failUpdate(
+          identity.userId,
+          updateId,
+          claim.leaseToken,
+          'processing failed',
+        )
+        .catch(() => undefined);
       return c.json({ error: { code: 'PROCESSING_FAILED' } }, 500);
     }
 
-    // Local/synthetic acknowledgement only: no Bot API call or persistence.
+    // Local/synthetic acknowledgement only: no Bot API call or delivery.
     return c.json({
       accepted: true,
       mode: 'local-synthetic',
       update_id: updateId,
+      processing: 'completed',
       result,
     });
   };
@@ -240,16 +299,11 @@ app.post('/telegram/webhook', async (c) => {
     }
 
     if (!isAllowedCallbackData(data)) {
-      return c.json({
-        accepted: true,
-        mode: 'local-synthetic',
-        update_id: updateId,
-        result: {
-          kind: 'unsupported',
-          reason: 'unsupported-callback',
-          chatId,
-          userId,
-        },
+      return processAndRespond(chatId, userId, {
+        kind: 'unsupported',
+        reason: 'unsupported-callback',
+        chatId,
+        userId,
       });
     }
 

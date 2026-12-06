@@ -41,6 +41,8 @@ export type LocalIntent =
 
 export type LocalIntentSink = (intent: LocalIntent) => void;
 
+export const SYNTHETIC_BOT_ID = 9001;
+
 const SYNTHETIC_TOKEN = '0:synthetic-local-token';
 
 const TELEGRAM_API_DISABLED = (() => {
@@ -48,7 +50,7 @@ const TELEGRAM_API_DISABLED = (() => {
 }) as unknown as NonNullable<ApiClientOptions['fetch']>;
 
 const SYNTHETIC_BOT_INFO = {
-  id: 9001,
+  id: SYNTHETIC_BOT_ID,
   is_bot: true,
   first_name: 'Synthetic Career Bot',
   username: 'synthetic_career_bot',

@@ -1,8 +1,9 @@
 # Career Intelligence V3 — logical data model
 
-**Status:** Provisional design; validate ownership, privacy, deletion and free
-storage capacity before migrations. No domain schema is implemented by this
-document.
+**Status:** Phase 02 local identity/settings/update-claim subset is implemented
+in `db/migrations/0001_phase02_identity.sql` and tested against local PostgreSQL
+16. The broader model below remains provisional; production Supabase schema,
+RLS policies, pooling, backup and private Storage are not implemented.
 
 ## Modeling principles
 
@@ -21,6 +22,22 @@ document.
 - Delete user data in dependency order, including Storage objects, embeddings,
   cached content, derived profiles, tasks/outbox and references; define backup
   deletion limitations before making retention promises.
+
+## Implemented local Phase 02 subset
+
+| Entity | Implemented shape | Constraints and ownership |
+|---|---|---|
+| `app.users` | `id uuid` default `gen_random_uuid()`, `created_at`, `status` (`active`/`deleted`) | Internal UUID is backend-derived; no Telegram username. |
+| `app.telegram_subjects` | `bot_id bigint`, `telegram_user_id bigint`, `user_id uuid`, `created_at` | Primary key `(bot_id, telegram_user_id)`; unique `(bot_id, user_id)`; cascade on user deletion. Numeric subject is personal data. |
+| `app.user_settings` | `user_id uuid` primary key, `locale` (`en`/`vi`), `onboarding_status`, `onboarding_step`, `preferences jsonb`, `updated_at` | One row per user; JSONB must be an object; cascade on user deletion. Onboarding supports pending/in-progress/skipped/completed and resumable steps. |
+| `app.update_claims` | `(bot_id, owner_user_id, telegram_update_id)` primary key, `status`, `attempt_count`, `lease_token`, `lease_expires_at`, `last_error`, timestamps | `processing`/`completed`/`failed`; local 30-second lease and three-attempt bound; completion/failure requires the current lease token; cascade on user deletion. |
+
+RLS is enabled on these tables with no policies. The local harness connects as
+the table owner, which bypasses RLS; backend ownership checks are the tested
+boundary. A production design still needs a non-owner DB role, policies or
+trusted transaction context, and negative tests through the actual pooled
+connection before RLS can be claimed. See
+[`phase02-local-data-model.dbml`](../diagrams/phase02-local-data-model.dbml).
 
 ## Progressive logical entities
 
@@ -85,6 +102,8 @@ behavior and storage consumption first.
 
 ## Progressive implementation
 
-Do not create all proposed schemas/tables up front. Phase 02 should add identity
-and settings only after Phase 01 approval. Add a domain table in the phase that
-first exercises it, with migration tests, ownership checks and deletion rules.
+Do not create all proposed schemas/tables up front. Phase 02 added only
+identity, settings/onboarding and durable update claims locally, with migration
+replay, ownership checks, cascade deletion and claim-recovery tests. Add a
+domain table in the phase that first exercises it; do not treat this local
+subset as approval for later domains or production RLS.

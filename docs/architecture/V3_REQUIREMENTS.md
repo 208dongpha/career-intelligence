@@ -2,7 +2,10 @@
 
 **Status:** Approved direction; detailed product defaults remain provisional.
 
-**Phase:** Phase 01 local/synthetic foundation approved; later phases gated.
+**Phase:** Phase 01 local/synthetic accepted; Phase 02 local/synthetic
+database/identity implementation has architect technical review accepted and
+owner commit/push authorization; owner final acceptance pending; later phases
+gated.
 
 ## Product
 
@@ -151,10 +154,15 @@ unbounded agents; executing external code; Mini App during bot foundation.
 
 ## Phase gates
 
-Phase 01 is authorized as a local/synthetic foundation only. Later phases
-follow `V3_DEVELOPMENT_ROADMAP.md`; no listed
-requirement alone authorizes implementation. Cloud deployment/provisioning,
-billing, real CVs and later-phase capabilities require separate approval.
+Phase 01 local/synthetic is accepted. Phase 02 local/synthetic database/identity
+implementation has architect technical review accepted and owner commit/push
+authorization: local PostgreSQL identity, settings/onboarding, tenant-scoped
+access, cascade deletion and durable update claims were tested. Owner final
+acceptance remains pending. Production Supabase/cloud PostgreSQL, RLS policies,
+pooling, backup and private Storage remain unverified. Later phases follow
+`V3_DEVELOPMENT_ROADMAP.md`; no listed requirement alone authorizes
+implementation. Cloud deployment/provisioning, billing, real CVs/production data
+and later-phase capabilities require separate approval.
 
 Unresolved items and their required phase gates are tracked in
 `../review/PHASE_01_BLOCKERS.md`. A dependency must be resolved no later than

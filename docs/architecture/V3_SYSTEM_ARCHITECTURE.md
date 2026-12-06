@@ -1,8 +1,11 @@
 # Career Intelligence V3 — system architecture
 
-**Status:** Target architecture; local/synthetic foundation only.
+**Status:** Target architecture; Phase 01 local foundation accepted and Phase 02
+local database/identity implementation complete with architect technical review
+accepted and owner commit/push authorization; owner final acceptance pending.
+Not deployed.
 
-**Verified:** 2026-11-30
+**Verified:** 2026-11-30; local Phase 02 evidence 2026-12-06.
 
 ## Purpose and constraints
 
@@ -162,15 +165,19 @@ revalidation before deployment.
 `/telegram/webhook` boundary (configuration, timing-safe secret, 64 KiB body
 limit, private chat and owner allowlist); local grammY `handleUpdate` with
 synthetic bot info/token for `/start`, `/help` and the allowlisted `menu:help`
-callback; FastMCP synthetic in-memory/STDIO/localhost HTTP tests. A local
-Wrangler smoke covered health plus synthetic command/callback requests.
+callback; a local PostgreSQL 16 identity/settings/onboarding and durable
+update-claim slice with tenant/cross-user/deletion/lease tests; FastMCP
+synthetic in-memory/STDIO/localhost HTTP tests. A local Wrangler smoke covered
+health plus synthetic command/callback requests.
 
 **Documented, not integrated:** live Telegram Bot API/webhook delivery,
 Cloudflare deployment, provider capabilities, Supabase quotas, queues/schedules.
 
 **Not tested:** actual Telegram webhook provenance/configuration, live grammY
-network delivery, durable idempotency, database isolation/RLS, durable tasks,
-model calls, production FastMCP runtime, Mini App.
+network delivery, production PostgreSQL/Supabase connectivity, non-owner RLS
+policies/pooling, private Storage, durable background tasks, model calls,
+production FastMCP runtime, Mini App. Local durable update claims and
+service-level tenant isolation are tested; they are not production evidence.
 
 **Future:** Telegram Mini App only after bot/core system stabilizes.
 

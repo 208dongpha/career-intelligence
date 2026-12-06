@@ -1,7 +1,24 @@
 # V3 data contracts
 
-**Status:** Initial proposed contracts, not implemented schemas or approved
-source permissions. Contracts become enforceable only with code and tests.
+**Status:** Initial proposed contracts, not approved source permissions. The
+Phase 02 local identity/settings/update-claim contract is implemented and tested;
+the remaining contracts become enforceable only with code and tests.
+
+## Phase 02 local identity and claim contract
+
+- `app.users.id` is a backend-created UUID; clients and models never choose it.
+- `app.telegram_subjects` is unique on `(bot_id, telegram_user_id)` and maps to
+  one internal UUID; Telegram usernames are not identity.
+- Settings/onboarding operations require `actor_user_id = target_user_id` at
+  the service boundary and query by the internal UUID.
+- `app.update_claims` is keyed by `(bot_id, owner_user_id, telegram_update_id)`;
+  a claim must be `processing`, `completed` or `failed`, and completion/failure
+  must present the current lease token.
+- Deletion of `app.users` cascades to the local subject, settings and claim
+  rows. No object-storage or backup deletion contract is implemented.
+
+These are local PostgreSQL contracts only; production Supabase/RLS and later
+domain contracts remain proposed.
 
 ## Source record envelope
 

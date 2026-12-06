@@ -1,5 +1,6 @@
 // PROPOSED PHYSICAL MODEL — illustrative PostgreSQL shape, not a migration.
 // Additive by phase; exact types, indexes, RLS and deletion rules require review.
+// For the implemented local Phase 02 subset, see phase02-local-data-model.dbml.
 Table users {
   id uuid [pk]
   created_at timestamptz [not null]

@@ -2,19 +2,20 @@
 
 All diagrams in this directory are editable source and describe proposed target
 architecture unless the file itself says otherwise. Dagster OSS is a Phase 03
-future choice, not an implemented component. They do not represent
-deployed services. Current code evidence is summarized in
-`docs/review/PHASE_01_V3_REPORT.md`.
+future choice, not an implemented component. They do not represent deployed
+services. Current code evidence is summarized in
+`docs/review/PHASE_02_V3_REPORT.md` and `docs/review/PHASE_01_V3_REPORT.md`.
 
 | View | Source | Status |
 |---|---|---|
 | System context (C4 L1) | `system-context.mmd` | Proposed |
-| Container architecture (C4 L2) | `container-architecture.mmd` | Proposed; Worker/FastMCP local POCs only |
+| Container architecture (C4 L2) | `container-architecture.mmd` | Proposed; Worker/grammY, Phase 02 local PostgreSQL and FastMCP POCs only |
 | Data pipeline | `data-pipeline.mmd` | Proposed |
 | Pipeline DAG/dependencies | `pipeline-dag.mmd` | Proposed, not executable |
 | Data lineage | `data-lineage.mmd` | Proposed |
 | Logical data model | `logical-data-model.mmd` | Proposed |
 | Candidate physical ERD | `physical-data-model.dbml` | Proposed PostgreSQL shape; not a migration |
+| Implemented Phase 02 local schema | `phase02-local-data-model.dbml` | Implemented local PostgreSQL 16 subset; not Supabase or production |
 | AI execution workflow | `ai-platform-target.mmd` | Proposed |
 | MCP client/server | `mcp-client-server.mmd` | Proposed deployment; local FastMCP tests exist |
 | CV and hybrid matching | `cv-and-matching.mmd` | Proposed |

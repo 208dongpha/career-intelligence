@@ -2,9 +2,9 @@
 
 **Date:** 2026-12-05
 
-**Phase:** Phase 01 local/synthetic foundation only
+**Phase:** Phase 01 local/synthetic foundation accepted; Phase 02 local/synthetic database/identity work authorized
 
-**Status:** Architect local review/verification passed; pending owner final acceptance; durable idempotency remains a Phase 02 gate
+**Status:** Owner accepted the Phase 01 local/synthetic slice on 2026-12-06. This report describes that Phase 01 slice; the later Phase 02 local implementation is recorded in `PHASE_02_V3_REPORT.md` with architect technical review accepted and owner commit/push authorized; owner final acceptance remains pending.
 
 **Cloud/deploy:** NOT AUTHORIZED
 
@@ -35,8 +35,10 @@ or production send/reply is implemented.
   non-command messages and unknown callback data return an explicit unsupported
   result. Supported callbacks return a callback result. Update types outside
   message/callback_query return `400 INVALID_UPDATE`.
-- The typed idempotency port remains design-only and is not wired into the
-  webhook. No duplicate/replay protection, persistence or side effect is claimed.
+- At Phase 01 completion the typed idempotency port was design-only and not
+  wired into the webhook. Phase 02 later wired a local PostgreSQL claim; see
+  `PHASE_02_V3_REPORT.md`. No Phase 01 duplicate/replay protection, persistence
+  or side effect is claimed.
 - No request body or secret is logged.
 
 ### Callback semantics
@@ -133,7 +135,9 @@ and callback handling do not contact Telegram.
   diagram; no state change was needed. The Worker's current local PoC now
   includes grammY command routing, but it is not a deployed-state diagram.
 - **Data:** no schema, durable store, checkpoint, lineage, quality or retention
-  implementation changed. The idempotency types/port are design-only.
+  implementation changed in the Phase 01 slice. The idempotency types/port were
+  design-only at that point; Phase 02 later added the local PostgreSQL schema
+  and claim.
 - **AI:** no provider, model, embedding, retrieval or evaluation work was added.
   Command routing is deterministic local logic only.
 - **Metrics:** only actual test counts and the local smoke result above; no
@@ -146,12 +150,12 @@ and callback handling do not contact Telegram.
 - Synthetic webhook, command routing and allowlisted callback-menu intent tests:
   **met locally**.
 - No live bot token required for local tests: **met**.
-- **Idempotency coverage: PARTIAL / UNMET for durable coverage.** The typed port
-  and test-only in-memory fake exist, but no atomic durable claim, persistence
-  or recovery/retry behavior is implemented. This is a Phase 02 blocker before
-  any side-effecting or production delivery.
-- Owner approval for the local/synthetic foundation: recorded; final review of
-  this integrated slice is still pending.
+- **Phase 01 idempotency: UNMET for durable coverage.** The typed port and
+  test-only in-memory fake existed, but no atomic durable claim, persistence or
+  recovery/retry behavior was implemented in the Phase 01 slice. Phase 02 later
+  added and tested the local PostgreSQL claim; see `PHASE_02_V3_REPORT.md`.
+- Owner accepted the Phase 01 local/synthetic slice on 2026-12-06 and authorized
+  Phase 02 local/synthetic database/identity work.
 
 ## Limitations and remaining gates
 
@@ -160,7 +164,9 @@ and callback handling do not contact Telegram.
 - No inline keyboard rendering, `answerCallbackQuery` or production callback
   delivery; only the allowlisted `menu:help` callback intent is routed locally.
   Non-message/non-callback updates are rejected `400`.
-- No durable idempotency, replay protection, persistence or side effects.
+- No durable idempotency, replay protection, persistence or side effects in the
+  Phase 01 slice. Phase 02 later added a local PostgreSQL claim; see
+  `PHASE_02_V3_REPORT.md`. Production behavior remains unverified.
 - No rate limiting, content-type policy, audit logging or production
   observability.
 - The Cloudflare-native `crypto.subtle.timingSafeEqual` path is guarded and
@@ -173,6 +179,23 @@ and callback handling do not contact Telegram.
 
 ## Review status
 
-Architect local review/verification passed on 2026-12-05. Owner final acceptance
-is pending. Durable idempotency remains a Phase 02 gate; this report is not an
-independent review or owner approval.
+Architect local review/verification passed on 2026-12-05. Owner accepted the
+Phase 01 local/synthetic slice on 2026-12-06. The later Phase 02 local
+implementation is recorded in `PHASE_02_V3_REPORT.md`; this report is not an
+independent review or production approval.
+
+## Phase 02 authorization and local implementation (2026-12-06)
+
+Owner authorized Phase 02 for local/synthetic database/identity work only. No
+cloud provisioning/deployment, real CVs or production data, paid services,
+commits/pushes, or production PostgreSQL/RLS claim is authorized.
+
+The authorized local slice was implemented and verified against a local
+PostgreSQL 16.15 container: bot-scoped identity mapping, tenant-scoped
+settings/onboarding, cascade deletion and atomic durable update claims with
+lease fencing and bounded recovery. Evidence, response-contract changes and
+remaining production gaps are recorded in `PHASE_02_V3_REPORT.md`. This does
+not establish Supabase/cloud PostgreSQL, production RLS, pooling, backup,
+private Storage or live Telegram behavior. Architect technical review accepted
+the local/synthetic scope and the owner authorized commit/push; owner final
+acceptance remains pending.

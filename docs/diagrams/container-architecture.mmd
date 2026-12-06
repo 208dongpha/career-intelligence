@@ -1,4 +1,5 @@
-%% Status: PROPOSED TARGET — deployed state differs; Worker and FastMCP have local POCs only.
+%% Status: PROPOSED TARGET; local POCs are Hono/grammY, Phase 02 PostgreSQL
+%% identity/settings/claims, and FastMCP. Not deployed; deployed state differs.
 flowchart TB
   subgraph External["External systems"]
     TG[Telegram Bot API]
@@ -8,13 +9,13 @@ flowchart TB
   end
   subgraph CI["Career Intelligence V3 — proposed containers"]
     WH[TypeScript Worker / Hono<br/>Webhook validation, allowlist, API]
-    Bot[grammY adapter<br/>Not implemented]
+    Bot[grammY adapter<br/>Local synthetic POC; live delivery proposed]
     Domain[Domain services<br/>Deterministic workflows]
     Dagster[Dagster OSS orchestration<br/>Selected for Phase 03 feasibility only]
     Py[Python + Polars data assets/jobs<br/>Proposed]
     AI[AI platform<br/>Retrieval, bounded orchestration, verification]
     MCP[FastMCP<br/>Local/CI tested; no production host]
-    PG[(PostgreSQL<br/>Operational + Bronze/Silver/Gold schemas proposed)]
+    PG[(PostgreSQL<br/>Local Phase 02 identity/settings/claims POC<br/>target schemas proposed)]
     Blob[(Private object storage<br/>Proposed)]
     Queue[(Durable task queue<br/>Candidate only, not selected)]
   end

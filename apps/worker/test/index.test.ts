@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import app from '../src/index';
+import { InMemoryPhase02Store } from '../src/phase02';
 
 describe('health endpoints', () => {
   it('returns healthy status', async () => {
@@ -33,10 +34,16 @@ describe('health endpoints', () => {
 });
 
 describe('synthetic Telegram webhook feasibility PoC', () => {
+  const phase02Store = new InMemoryPhase02Store();
   const env = {
     TELEGRAM_WEBHOOK_SECRET: 'synthetic-test-secret',
     TELEGRAM_OWNER_IDS: '12345',
+    PHASE02_STORE: phase02Store,
   };
+
+  beforeEach(() => {
+    phase02Store.reset();
+  });
   const update = (
     chatType = 'private',
     userId = 12345,
@@ -159,12 +166,223 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9001,
+      processing: 'completed',
       result: {
         kind: 'command',
         command: 'start',
         chatId: 12345,
         userId: 12345,
       },
+    });
+
+    const identity = await phase02Store.resolveUser(9001, 12345);
+    const settings = await phase02Store.getSettings(identity.userId);
+    expect(settings?.onboardingStatus).toBe('in_progress');
+    expect(settings?.onboardingStep).toBe('welcome');
+  });
+
+  it('does not repeat a completed duplicate update', async () => {
+    const request = () =>
+      app.request(
+        '/telegram/webhook',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+          },
+          body: JSON.stringify(update()),
+        },
+        env,
+      );
+
+    expect((await request()).status).toBe(200);
+    const duplicate = await request();
+    expect(duplicate.status).toBe(200);
+    expect(await duplicate.json()).toEqual({
+      accepted: true,
+      mode: 'local-synthetic',
+      update_id: 9001,
+      processing: 'duplicate-completed',
+    });
+  });
+
+  it('does not process an in-progress update', async () => {
+    const identity = await phase02Store.resolveUser(9001, 12345);
+    await phase02Store.claim(
+      { botId: 9001, ownerId: identity.userId, updateId: 9001 },
+      { leaseMs: 30_000, maxAttempts: 3 },
+    );
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(409);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'UPDATE_IN_PROGRESS' },
+    });
+  });
+
+  it('does not acknowledge an exhausted failed claim as success', async () => {
+    const identity = await phase02Store.resolveUser(9001, 12345);
+    const key = { botId: 9001, ownerId: identity.userId, updateId: 9001 };
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const claim = await phase02Store.claim(key, {
+        leaseMs: 30_000,
+        maxAttempts: 3,
+      });
+      expect(claim.status).toBe('claimed');
+      if (claim.status !== 'claimed') return;
+      await phase02Store.fail(key, claim.leaseToken, 'synthetic');
+    }
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(503);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'CLAIM_FAILED' },
+    });
+  });
+
+  it('fails closed when no Phase 02 store is configured', async () => {
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      {
+        TELEGRAM_WEBHOOK_SECRET: env.TELEGRAM_WEBHOOK_SECRET,
+        TELEGRAM_OWNER_IDS: env.TELEGRAM_OWNER_IDS,
+      },
+    );
+
+    expect(response.status).toBe(503);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'DATABASE_NOT_CONFIGURED' },
+    });
+  });
+
+  it('fails closed when the durable claim store is uncertain', async () => {
+    const uncertainStore = new InMemoryPhase02Store();
+    uncertainStore.claim = async () => {
+      throw new Error('synthetic store unavailable');
+    };
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      { ...env, PHASE02_STORE: uncertainStore },
+    );
+
+    expect(response.status).toBe(503);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'CLAIM_FAILED' },
+    });
+  });
+
+  it('does not acknowledge a lost lease as success', async () => {
+    const lostStore = new InMemoryPhase02Store();
+    lostStore.complete = async () => false;
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      { ...env, PHASE02_STORE: lostStore },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'UPDATE_LEASE_LOST' },
+    });
+  });
+
+  it('fails closed when identity resolution is unavailable', async () => {
+    const failingStore = new InMemoryPhase02Store();
+    failingStore.resolveUser = async () => {
+      throw new Error('synthetic identity unavailable');
+    };
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      { ...env, PHASE02_STORE: failingStore },
+    );
+
+    expect(response.status).toBe(503);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'IDENTITY_UNAVAILABLE' },
+    });
+  });
+
+  it('does not acknowledge a processing failure as success', async () => {
+    const failingStore = new InMemoryPhase02Store();
+    failingStore.complete = async () => {
+      throw new Error('synthetic completion failure');
+    };
+
+    const response = await app.request(
+      '/telegram/webhook',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-telegram-bot-api-secret-token': env.TELEGRAM_WEBHOOK_SECRET,
+        },
+        body: JSON.stringify(update()),
+      },
+      { ...env, PHASE02_STORE: failingStore },
+    );
+
+    expect(response.status).toBe(500);
+    expect(await jsonError(response)).toEqual({
+      error: { code: 'PROCESSING_FAILED' },
     });
   });
 
@@ -187,6 +405,7 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9001,
+      processing: 'completed',
       result: {
         kind: 'command',
         command: 'help',
@@ -215,6 +434,7 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9001,
+      processing: 'completed',
       result: {
         kind: 'unsupported',
         reason: 'unsupported-command',
@@ -243,6 +463,7 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9001,
+      processing: 'completed',
       result: {
         kind: 'unsupported',
         reason: 'non-command-message',
@@ -271,6 +492,7 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9002,
+      processing: 'completed',
       result: {
         kind: 'callback',
         callbackData: 'menu:help',
@@ -299,6 +521,7 @@ describe('synthetic Telegram webhook feasibility PoC', () => {
       accepted: true,
       mode: 'local-synthetic',
       update_id: 9002,
+      processing: 'completed',
       result: {
         kind: 'unsupported',
         reason: 'unsupported-callback',

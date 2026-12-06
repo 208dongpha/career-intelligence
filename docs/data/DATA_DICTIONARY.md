@@ -1,7 +1,26 @@
 # V3 data dictionary — initial logical definitions
 
-**Status:** Proposed logical definitions only; no V3 domain schema is deployed.
-Names and types are illustrative until an approved migration defines them.
+**Status:** The Phase 02 identity/settings/update-claim subset is implemented
+locally in `db/migrations/0001_phase02_identity.sql`; the remaining definitions
+are proposed and illustrative until an approved migration defines them.
+
+## Implemented local Phase 02 tables
+
+| Table | Grain | Key fields | Ownership / sensitivity | Source and lineage |
+|---|---|---|---|---|
+| `app.users` | One internal account | `id uuid`, `created_at`, `status` | Private identity; backend-created | Resolved from a verified bot-scoped Telegram subject; no username stored |
+| `app.telegram_subjects` | One numeric Telegram subject per bot | `bot_id`, `telegram_user_id`, `user_id`, `created_at` | Personal data; maps to one internal UUID | Webhook-authenticated numeric `from.id`; unique per bot |
+| `app.user_settings` | One settings row per user | `user_id`, `locale`, `onboarding_status`, `onboarding_step`, `preferences jsonb`, `updated_at` | Private tenant data | Backend service writes after identity resolution; JSONB preferences are shallow-merged |
+| `app.update_claims` | One claimed Telegram update per bot/owner/update ID | `bot_id`, `owner_user_id`, `telegram_update_id`, `status`, `attempt_count`, `lease_token`, `lease_expires_at`, `last_error`, timestamps | Operational/identity metadata; keyed by internal user | Atomic claim before processing; lease/token recovery; cascade on user deletion |
+
+RLS is enabled with no policies; the local test owner bypasses RLS. Backend
+ownership checks and the unique claim key are the tested controls. No
+production RLS, pooling or Storage claim follows from this local schema.
+
+## Proposed logical entities
+
+The rows below describe the broader target model. The implemented `users` shape
+is the `app.users` row above, not a separate production table.
 
 | Dataset/entity | Grain | Key fields | Ownership / sensitivity | Source and lineage |
 |---|---|---|---|---|

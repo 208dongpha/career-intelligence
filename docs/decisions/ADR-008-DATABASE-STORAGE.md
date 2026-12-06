@@ -1,8 +1,9 @@
 # ADR-008: Database and document storage
 
-- **Status:** Supabase PostgreSQL/pgvector and private Storage retained as target;
-  detailed schema/retention provisional.
-- **Date:** 2026-11-30
+- **Status:** Supabase PostgreSQL/pgvector and private Storage retained as target.
+  A local PostgreSQL 16 Phase 02 subset is implemented/tested; production
+  schema, RLS, pooling, retention and Storage remain provisional.
+- **Date:** 2026-11-30; local Phase 02 evidence 2026-12-06.
 
 ## Context
 
@@ -23,11 +24,20 @@ Before user data: verify region, pause behavior, storage/egress quotas, backups,
 private object access, deletion semantics, connection pooling and RLS identity
 propagation. Backend authorization remains mandatory.
 
+The local Phase 02 subset uses an `app` schema with `users`,
+`telegram_subjects`, `user_settings` and `update_claims`. It enables RLS with no
+policies, but the local `postgres` owner bypasses RLS; service-level ownership
+checks are the tested boundary. The update claim uses a transaction, advisory
+lock, row lock, unique key, lease token and bounded attempts. This is local
+PostgreSQL evidence, not a Supabase or production migration.
+
 ## Consequences
 
-No application migration has been applied.
-Retention values in `V3_DATA_MODEL.md` are proposals only. No Supabase
-connectivity, RLS, private Storage, pgvector or deletion test is claimed.
+A local PostgreSQL 16 migration has been applied and replayed in the Phase 02
+test harness. It is not a Supabase migration. Retention values in
+`V3_DATA_MODEL.md` are proposals only. No Supabase connectivity, non-owner RLS,
+pooling, private Storage, pgvector, backup deletion or production deletion test
+is claimed.
 
 Sources: [Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase),
 [free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing),

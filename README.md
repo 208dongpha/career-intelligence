@@ -4,13 +4,16 @@ Telegram-first personal career and technology intelligence platform.
 
 ## Current status
 
-**Phase 01 — local/synthetic Telegram foundation.** This repository is not a
-production bot. The Worker and FastMCP code are local proof of concepts; a local
-synthetic grammY handler exists, but no live Telegram bot, webhook delivery,
-Telegram API call, cloud deployment, durable idempotency or production
-send/reply is implemented.
+**Phase 02 - local/synthetic database/identity implementation complete; architect technical review accepted; owner commit/push authorized; owner final acceptance pending.**
+Phase 01 local/synthetic was accepted by owner on 2026-12-06. Phase 02 now has a
+local PostgreSQL 16 identity/settings/onboarding slice and durable update claims,
+verified by local integration tests and architect technical review. This
+repository is not a production bot: there is no live Telegram bot, webhook
+delivery, Telegram API call, cloud deployment, production PostgreSQL/RLS,
+private object storage or production send/reply. Phase 03+ remains
+unauthorized.
 
-Read the [current phase report](docs/review/PHASE_01_V3_REPORT.md),
+Read the [current phase report](docs/review/PHASE_02_V3_REPORT.md),
 [requirements](docs/architecture/V3_REQUIREMENTS.md), and
 [roadmap](docs/architecture/V3_DEVELOPMENT_ROADMAP.md).
 
@@ -28,14 +31,19 @@ local/synthetic, not a user-ready product.
 boundary that checks configuration, timing-safe secret, 64 KiB body size,
 private chat and owner allowlist; a local grammY handler using synthetic bot
 info/token for `/start`, `/help` and the allowlisted `menu:help` callback; a
-local FastMCP proof of concept. See the current phase report for actual test
-evidence and limitations.
+local PostgreSQL 16 identity/settings/onboarding slice; atomic durable update
+claims with lease tokens, bounded retries and recovery; tenant-scoped reads,
+writes and cascade deletion; a local FastMCP proof of concept. See the Phase 02
+report for actual test evidence and limitations.
 
 **Proposed, not implemented:** live grammY/Telegram webhook delivery, cloud
-deployment, database identity/isolation, permitted source adapters,
-Bronze/Silver/Gold pipeline, durable tasks, CV parsing, matching, embeddings, AI
-provider routing, production MCP hosting, notifications and dashboards. Target
-views are in [`docs/diagrams/`](docs/diagrams/).
+deployment, a production PostgreSQL/Supabase binding with pooling and RLS
+policies, private object storage, permitted source adapters,
+Bronze/Silver/Gold pipeline, durable background tasks, CV parsing, matching,
+embeddings, AI provider routing, production MCP hosting, notifications and
+dashboards. The local Phase 02 subset is not a production database or tenant
+isolation claim. Target views are in [`docs/diagrams/`](docs/diagrams/); the
+implemented local Phase 02 schema is separately labeled.
 
 ## Architecture
 
@@ -43,8 +51,10 @@ The proposed architecture separates Telegram interaction from the Data
 Engineering and AI Engineering platforms. See
 [`V3 system architecture`](docs/architecture/V3_SYSTEM_ARCHITECTURE.md),
 [`development roadmap`](docs/architecture/V3_DEVELOPMENT_ROADMAP.md), and
-editable proposed Mermaid/DBML sources under `docs/diagrams/`. These diagrams
-are not deployed-state diagrams.
+editable proposed Mermaid/DBML sources under `docs/diagrams/`. The
+[`Phase 02 local schema`](docs/diagrams/phase02-local-data-model.dbml) is
+labeled as implemented-local; the other diagrams are not deployed-state
+diagrams.
 
 ## Data Engineering
 
@@ -66,9 +76,11 @@ benchmark result is available.
 ## Technology stack and database
 
 Existing local components use TypeScript, Hono, grammY, Vitest, Python and
-FastMCP. The proposed target considers Cloudflare Workers, Supabase PostgreSQL
-and private Storage. The database model is provisional; no V3 migration has
-been applied. Free-tier availability does not establish uptime or zero-cost
+FastMCP. A local PostgreSQL 16 migration for the Phase 02 identity/settings/
+update-claim subset is in [`db/migrations`](db/migrations). The broader data
+model and the proposed Supabase PostgreSQL/private Storage target remain
+provisional; no Supabase migration, production RLS policy or Storage access has
+been verified. Free-tier availability does not establish uptime or zero-cost
 production operation.
 
 ## Local development
@@ -78,17 +90,28 @@ Local Worker commands:
 ```powershell
 npm run worker:dev
 npm run worker:test
+npm run worker:test:pg
+npm run db:typecheck
 ```
 
-These commands exercise the local Hono Worker, including its synthetic grammY
-command/callback handler. They do not start long polling or contact Telegram;
-the injected grammY client fetch fails closed.
+`worker:test` exercises the local Hono Worker, including its synthetic grammY
+command/callback handler. `worker:test:pg` runs the PostgreSQL integration file
+against the local database described in [`db/README.md`](db/README.md). These
+commands do not start long polling or contact Telegram; the injected grammY
+client fetch fails closed. `wrangler dev` has no database binding in Phase 02,
+so a valid webhook request returns `503 DATABASE_NOT_CONFIGURED` unless a local
+`PHASE02_STORE` is injected by a test or harness.
 
 ## Tests and benchmarks
 
 Run `npm run worker:test` from the repository root, or `npm test` and
-`npm run typecheck` from `apps/worker/`. FastMCP local tests are in
-`services/mcp_server_poc/test_server.py`; the current local run passed 11/11 in
+`npm run typecheck` from `apps/worker/`. `worker:test` is the unit-only suite:
+**52/52 tests in 3 files**, with the PostgreSQL file explicitly excluded. The
+separate `npm run worker:test:pg` passed **17/17 PostgreSQL tests** (11
+integration + 6 safety) on the dedicated local PostgreSQL 16.15 container.
+`npm run db:typecheck` also passes. Do not treat `worker:test` as a combined
+unit-and-PostgreSQL run. FastMCP local tests are in
+`services/mcp_server_poc/test_server.py`; the Phase 01 local run passed 11/11 in
 33.09s using the pinned `uv` environment with `fastmcp==4.2.6`. These are
 local/synthetic tests, not cloud integration or production MCP evidence. No
 pipeline, retrieval, matching, model, load or production benchmark has been run.
@@ -96,8 +119,9 @@ pipeline, retrieval, matching, model, load or production benchmark has been run.
 ## Deployment
 
 No production deployment instructions are provided because cloud deployment
-is not authorized in Phase 01. The Worker PoC README documents manual
-deployment prerequisites only; those steps are not authorization to deploy.
+is not authorized in Phase 01 or Phase 02. The Worker PoC README documents
+manual deployment prerequisites only; those steps are not authorization to
+deploy.
 Proposed deployment and free-tier limitations are documented in
 [`CLOUDFLARE_FEASIBILITY`](docs/research/CLOUDFLARE_FEASIBILITY.md),
 [`COST_FEASIBILITY`](docs/research/COST_FEASIBILITY.md), and
@@ -111,8 +135,11 @@ Proposed deployment and free-tier limitations are documented in
   production data.
 - No employer communications, automated applications, Gmail, or calendar
   integration are in scope.
-- Phase 01 is limited to the owner-approved local/synthetic foundation; cloud
-  deployment/provisioning, real CVs and later phases require separate approval.
+- Phase 01 and Phase 02 are limited to owner-approved local/synthetic work.
+  The Phase 02 local implementation has architect technical review accepted and
+  owner commit/push authorization; owner final acceptance remains pending and
+  Phase 03+ remain gated. Cloud deployment/provisioning, real CVs/production
+  data and paid services require separate approval.
 - Telegram bot chats are not end-to-end encrypted. Do not use real CVs or
   production data in the current proof of concept.
 
@@ -121,8 +148,8 @@ Proposed deployment and free-tier limitations are documented in
 The project enforces no additional spend, paid fallback, billing activation or
 payment method. Free quotas can change, pause, or be exhausted; uninterrupted
 cloud operation and AI availability are not guaranteed. Production task
-execution, database authorization, private document processing and FastMCP
-hosting are not verified.
+execution, database authorization/pooling/RLS/backups, private object storage,
+document processing and FastMCP hosting are not verified.
 
 ## Roadmap and portfolio
 
